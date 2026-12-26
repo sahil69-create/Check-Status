@@ -1,172 +1,40 @@
-<div align="center">
+# GG Mouse Pro Premium Validator
 
-# 🏆 Premium Validator | GG Mouse Pro
+This project adds a Node.js backend to the [Check-Status](https://github.com/sahil69-create/Check-Status) redesign. The existing GG Mouse Pro service provides the account and purchase records. The project does not store its own copy of customer records.
 
-![GG Mouse Pro Premium Validator](https://files.catbox.moe/hcyo4l.jpg)
+## Run locally
 
-**Official Premium Check Tool for GG Mouse Pro**
+1. Extract the whole ZIP. Use Node.js 22 or newer.
+2. On Windows, double-click **Start-Validator.cmd**. On any platform, open a terminal in this folder and run `npm start` or `node server.cjs`. No dependency installation or build step is required.
+3. Open [the local validator](http://127.0.0.1:8787/). Keep the terminal open while using it. Press Ctrl+C in the server terminal to stop it.
 
-[![Status](https://img.shields.io/badge/status-active-success.svg)](https://check.ggmousepro.in/)
-[![Made with](https://img.shields.io/badge/made%20with-HTML%20%7C%20Tailwind%20CSS%20%7C%20JS-38bdf8.svg)]()
-[![Tailwind CSS](https://img.shields.io/badge/styled%20with-Tailwind%20CSS-06b6d4?logo=tailwind-css&logoColor=white)]()
-[![Vercel](https://img.shields.io/badge/deployed%20on-vercel-black.svg)](https://vercel.com/)
+For a different port, set `PORT` before starting the server. It listens only on the local computer. Internet access is required for lookups. Opening an HTML file directly provides a visual preview. Launch the server to check an email or an order.
 
-</div>
+## How the lookup works
 
----
+The browser submits JSON to `POST /api/lookup`. The same handler runs in `server.cjs` locally and in `api/lookup.js` on Vercel. The browser request URL contains no account or order information.
 
-## 📋 Overview
+| Mode | Example body | Success response fields |
+| --- | --- | --- |
+| Email | `{"mode":"email","value":"player@example.invalid"}` | `premium` as a boolean |
+| Google Play order | `{"mode":"order","value":"GPA.0000-0000-0000-00000"}` | `userEmail`, `daysContain`, `purchaseDate`, `userSubscriptionExpireTime` |
 
-**Premium Validator** is the official web-based verification dashboard for **GG Mouse Pro** — allowing teams and users to instantly validate premium account status, verify subscriptions, and search active order details using just an email or order ID.
+The handler validates input, encodes identifiers, strips unrelated provider fields and returns no-store responses. It times out after eight seconds. The browser also cancels pending work after ten seconds or when switching tabs. An invalid provider response produces a service error. The UI shows an inactive subscription only after an explicit negative response.
 
-## ✨ Features
+The handler limits requests to 30 per minute per client IP per running instance. This counter resets with the instance. The legacy GET routes are separate. Add gateway-level limits across all routes for a public deployment. As in the existing service, possession of a valid order number can reveal a linked email. Review who should have access before publishing.
 
-- **Premium Account Check** — Validate any user's active premium subscription by email
-- **Order Status Lookup** — Fetch days, email, expiry and purchase date by Order ID (GPA format)
-- **Auto-Clipboard Copy** — Email auto-copied after order lookup + shown in a plain info box
-- **Fully Responsive** — Works on mobile, tablet and desktop
-- **Instant Results** — 10-second timeout for fast feedback
-- **Secure & Direct** — Production-ready Vercel proxy to avoid Mixed Content / CORS
-- **Clean Product UI** — Built with Tailwind CSS. Solid card layout, brand palette, no visual noise
-- **Accessible Form Labels** — Proper `<label for>` bindings, focused focus rings, readable contrast
-- **Plain Language Copy** — No emoji spam, no over-the-top marketing — just a tool that does what it says
+## Hosting and data handling
 
-## 🚀 Live Demo
+Use this project folder as the Vercel root with the Other preset and no build command. Keep the `api` folder and `vercel.json` alongside `index.html`. Uploading only the HTML or serving the folder with a static file server will leave the backend unavailable.
 
-👉 **Check Now**: [https://check.ggmousepro.in/](https://check.ggmousepro.in/)
+By default the handler calls the existing HTTPS validator at `https://check.ggmousepro.in`. It uses the two GET routes `/api/v3/users/is_premium/{email}` and `/api/v3/orders/{orderId}`. When this project hosts that domain, the two explicit Vercel rewrites continue to resolve those routes to the original provider. They do not route back into `/api/lookup`.
 
----
+**Before handling real customer data**, confirm an HTTPS origin with the provider. The original Vercel configuration forwards the last hop to `http://api.gmp.jyyxt.online` over plain HTTP. Direct HTTPS to that provider failed during testing. The legacy upstream GET URLs contain the lookup value and may be logged by the proxy or provider. The application does not print or save the submitted values.
 
-## 🛠️ How to Use
+To switch to the provider's verified HTTPS endpoint, set the server environment variable `GMP_API_ORIGIN` to its HTTPS origin without a path. The two routes above must exist at that origin. Update the two legacy rewrite destinations to HTTPS as well, or retire them after all clients have migrated. Never put secrets in client code.
 
-### 1️⃣ Check Premium Account
+## Tests and interface
 
-1. Enter the user's **email address** in the first input field
-2. Click **"Paste"** to paste from clipboard or type manually
-3. Click **"Check Premium"**
-4. See instant result: `The user is premium!!` or `Not premium :(`
+Run `npm test` to exercise the local server and the Vercel-style handler against simulated provider responses. The test suite does not query customers.
 
-### 2️⃣ Check Order Details
-
-1. Enter the **Order ID** (starts with `GPA.` e.g. `GPA.1234-5678`)
-2. Click **"Paste"** or type the order ID
-3. Click **"Check Order"**
-4. You'll receive:
-   - Days of premium subscription
-   - Credit account email
-   - Current subscription expire time
-   - Purchase date
-   - **Email auto-copied to clipboard** ✨
-
----
-
-## 🏗️ Tech Stack
-
-| Frontend | Purpose |
-|----------|---------|
-| HTML5 | Structure & Semantics |
-| **Tailwind CSS 3** | Utility-first framework for modern responsive design |
-| Custom CSS (`naagin.css`) | Loader animation + button / input base styles |
-| Vanilla JS | Core logic, clipboard, and dynamic UI updates |
-| jQuery | AJAX API calls |
-| Vercel | Deployment & API proxying |
-
-### 🎨 Tailwind CSS Highlights
-- **Custom `gmp` color palette**: Brand purples tied to GG Mouse Pro identity
-- **Layout**: Plain white product card over a subtle gradient background
-- **Forms**: Accessible `<label>` tags, gray-50 inputs that go white on focus, brand-colored focus ring
-- **Buttons**: Two-tone visual weight (gray secondary + solid purple primary), no hover-lift gimmicks
-- **Typography**: Inter font stack, grounded sizes (14-15px body copy), uppercase micro-label in header
-
-## 📁 Project Structure
-
-```
-Check-Status-main/
-├── index.html       # Main HTML page (meta tags + UI + JS logic)
-├── naagin.css       # Custom stylesheet (Uiverse.io inspired)
-├── vercel.json      # Vercel proxy configuration
-└── README.md        # This file
-```
-
-## 🔌 API Integration
-
-The app dynamically selects the API base URL based on environment:
-
-```
-✅ Localhost/LAN  → http://api.gmp.jyyxt.online
-✅ Production     → Relative path (proxied via vercel.json)
-```
-
-### Endpoints Used
-
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| GET | `/api/v3/users/is_premium/{email}` | Check if user has premium |
-| GET | `/api/v3/orders/{orderId}` | Fetch complete order details |
-
----
-
-## 🎨 Preview Banner
-
-![Banner Preview](https://files.catbox.moe/hcyo4l.jpg)
-
-> *Banner URL: `https://files.catbox.moe/hcyo4l.jpg` — Used as `og:image` for SEO & social sharing.*
-
----
-
-## 🔍 SEO & Metadata
-
-This project includes comprehensive SEO optimization:
-
-- ✅ **80+ Keywords** (premium validator, gg mouse pro premium check, gg premium check, etc.)
-- ✅ **Open Graph (OG) Tags** — Rich social share previews
-- ✅ **Twitter Card** — Summary large image card
-- ✅ **Google Site Verification**
-- ✅ **Theme Color** meta tag
-- ✅ **Robots / Language / Revisit-After** tags
-
----
-
-## 🔧 Local Development
-
-1. Clone / download the project
-2. Open `index.html` directly in a browser, OR
-3. Serve locally using any static server:
-   ```bash
-   npx serve .
-   # or
-   python -m http.server 8000
-   ```
-4. Visit `http://localhost:8000`
-
----
-
-## 🚀 Deployment
-
-One-click deploy to **Vercel**:
-
-```bash
-# 1. Install Vercel CLI
-npm i -g vercel
-
-# 2. Deploy
-vercel
-```
-
-The `vercel.json` config automatically proxies API calls to avoid Mixed Content / CORS issues in production.
-
----
-
-## 🤝 Contributing
-
-Powered by [GG Mouse Pro](https://www.ggmousepro.in/) — official project. For issues, reach out to the GG Mouse Pro team.
-
----
-
-<div align="center">
-
-**Made with ❤️ for the GG Mouse Pro Community**
-
-[![GG Mouse Pro](https://img.shields.io/badge/GG%20Mouse%20Pro-Official-blue.svg)](https://www.ggmousepro.in/)
-
-</div>
+The interface retains the particle title assembly, interactive background, liquid inverse cursor, motion controls, optional email copy and responsive layout. The original repository snapshot is based on commit `d84a55ea95fc7d7c43fbcbe922d26a50e6c85f19`. Font and icon licenses are in `assets`.

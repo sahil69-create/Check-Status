@@ -1,0 +1,5 @@
+server.cjs
+Start-Validator.cmd
+test/
+README.md
+.env*

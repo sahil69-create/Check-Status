@@ -1,8 +1,21 @@
 {
-  "rewrites": [
+  "headers": [
     {
       "source": "/api/v3/:path*",
-      "destination": "http://api.gmp.jyyxt.online/api/v3/:path*"
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" },
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/v3/users/is_premium/:email",
+      "destination": "http://api.gmp.jyyxt.online/api/v3/users/is_premium/:email"
+    },
+    {
+      "source": "/api/v3/orders/:orderId",
+      "destination": "http://api.gmp.jyyxt.online/api/v3/orders/:orderId"
     }
   ]
 }
